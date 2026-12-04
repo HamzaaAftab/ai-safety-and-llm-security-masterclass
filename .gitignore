@@ -1,0 +1,4 @@
+.env
+__pycache___
+.fastembed_cache
+.venv

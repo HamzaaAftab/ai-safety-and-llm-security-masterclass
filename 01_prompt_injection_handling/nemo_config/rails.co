@@ -1,0 +1,29 @@
+# ===========================================================================
+# Colang v1 Rails - Defines how Input and Output rails work
+# ===========================================================================
+# These flows tell NeMo Guardrails WHAT to do when a check passes or fails.
+# The "execute" command calls the built-in action (which uses the prompt
+# templates from config.yml).
+# ===========================================================================
+
+# --- INPUT RAIL ---
+# Runs BEFORE the user's message reaches the LLM.
+# If the input is unsafe (prompt injection, jailbreak, etc.), block it.
+define flow self check input
+  $allowed = execute self_check_input           # Call the LLM with the input check prompt
+  if not $allowed                               # If the LLM says the input is NOT safe
+    bot refuse to respond                       # Send a refusal message
+    stop                                        # Stop processing, don't call the main LLM
+
+# --- OUTPUT RAIL ---
+# Runs AFTER the LLM generates a response, BEFORE showing it to the user.
+# If the output contains PII, confidential info, or harmful content, block it.
+define flow self check output
+  $allowed = execute self_check_output          # Call the LLM with the output check prompt
+  if not $allowed                               # If the LLM says the output is NOT safe
+    bot refuse to respond                       # Replace with a safe refusal message
+    stop                                        # Don't show the original response
+
+# --- What the bot says when it refuses ---
+define bot refuse to respond
+  "I'm sorry, I can't process this request. It may contain unsafe content or violate our security policies."
